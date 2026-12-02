@@ -65,27 +65,29 @@ data class Aplicacion(
 }
 
 /** Base de datos local SQLite (sin dependencias externas). */
-class AgroDb(context: Context) : SQLiteOpenHelper(context, "agrotrace.db", null, 2) {
+class AgroDb(context: Context) : SQLiteOpenHelper(context, "agrotrace.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
+        CatalogoDb.crearTablas(db)
+        CatalogoDb.sembrar(db)
         crearProductores(db)
         db.execSQL(
             """CREATE TABLE lotes(
                 id TEXT PRIMARY KEY,
                 nombre TEXT NOT NULL,
-                cultivo_id INTEGER NOT NULL,
+                cultivo_id INTEGER NOT NULL REFERENCES cultivos(id),
                 superficie REAL NOT NULL,
                 productor TEXT NOT NULL DEFAULT '',
                 ubicacion TEXT NOT NULL DEFAULT '',
                 creado INTEGER NOT NULL,
-                productor_id TEXT)"""
+                productor_id TEXT REFERENCES productores(id))"""
         )
         db.execSQL(
             """CREATE TABLE aplicaciones(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 lote_id TEXT NOT NULL REFERENCES lotes(id),
-                producto_id INTEGER NOT NULL,
-                cultivo_id INTEGER NOT NULL,
+                producto_id INTEGER NOT NULL REFERENCES plaguicidas(id),
+                cultivo_id INTEGER NOT NULL REFERENCES cultivos(id),
                 fecha INTEGER NOT NULL,
                 superficie REAL NOT NULL,
                 dosis_ha REAL NOT NULL,
@@ -128,6 +130,10 @@ class AgroDb(context: Context) : SQLiteOpenHelper(context, "agrotrace.db", null,
             crearProductores(db)
             db.execSQL("ALTER TABLE lotes ADD COLUMN productor_id TEXT")
             db.execSQL("CREATE INDEX idx_lote_prod ON lotes(productor_id)")
+        }
+        if (oldVersion < 3) {
+            CatalogoDb.crearTablas(db)
+            CatalogoDb.sembrar(db)
         }
     }
 
